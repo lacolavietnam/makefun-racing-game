@@ -9,6 +9,7 @@ export const SPRITE_ROCK = 'rock';
 export const SPRITE_BILLBOARD = 'billboard';
 export const SPRITE_GANTRY = 'gantry';
 export const SPRITE_CROWDS = 'crowds';
+export const SPRITE_CHEVRON = 'chevron';
 
 /** Curve strengths, in the road's own steering units. */
 export const CURVE = { none: 0, easy: 2, medium: 4, hard: 6 };
@@ -77,14 +78,24 @@ function dressRoadside(segments, seed) {
   const next = createRandom(seed);
   for (let n = 0; n < segments.length; n += 1) {
     const segment = segments[n];
-    if (n % 7 === 0) {
+    if (n % 5 === 0) {
       segment.sprites.push({ kind: SPRITE_CACTUS, offset: rangeInt(next, 2, 4) * (next() < 0.5 ? -1 : 1), variant: rangeInt(next, 0, 2) });
     }
-    if (n % 11 === 0) {
+    if (n % 8 === 0) {
       segment.sprites.push({ kind: SPRITE_ROCK, offset: rangeInt(next, 2, 3) * (next() < 0.5 ? -1 : 1), variant: rangeInt(next, 0, 2) });
     }
     if (n % 90 === 45) {
       segment.sprites.push({ kind: SPRITE_BILLBOARD, offset: -3.2, variant: rangeInt(next, 0, 2) });
+    }
+    if (n % 90 === 12) {
+      segment.sprites.push({ kind: SPRITE_BILLBOARD, offset: 3.2, variant: rangeInt(next, 0, 2) });
+    }
+    // Corner boards on the hard bends: three in a row on the outside, arrows
+    // pointing the way the road is about to go (variant 0 = left, 1 = right).
+    // A positive curve bends right on screen, so its outside is the left.
+    if (Math.abs(segment.curve) >= 5 && n % 4 === 0) {
+      const bendsRight = segment.curve > 0;
+      segment.sprites.push({ kind: SPRITE_CHEVRON, offset: bendsRight ? -2.5 : 2.5, variant: bendsRight ? 1 : 0 });
     }
   }
   // The start/finish straight: gantry over the line, crowd banks on both sides.
@@ -92,6 +103,13 @@ function dressRoadside(segments, seed) {
   for (const n of [0, 1, 2, 3, 4]) {
     segments[n].sprites.push({ kind: SPRITE_CROWDS, offset: -2.6, variant: 0 });
     segments[n].sprites.push({ kind: SPRITE_CROWDS, offset: 2.6, variant: 1 });
+  }
+  // Spectators gather at the hairpin and the final bend too.
+  for (const n of [264, 265, 266, 267]) {
+    segments[n].sprites.push({ kind: SPRITE_CROWDS, offset: -2.7, variant: 1 });
+  }
+  for (const n of [452, 453, 454]) {
+    segments[n].sprites.push({ kind: SPRITE_CROWDS, offset: 2.7, variant: 0 });
   }
   segments[0].startLine = true;
 }

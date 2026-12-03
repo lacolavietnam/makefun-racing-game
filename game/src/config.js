@@ -43,7 +43,7 @@ export const PALETTE = {
   skyMid: '#7a2e63',
   skyLow: '#e2603f',
   sunCore: '#ffd98a',
-  sunGlow: 'rgba(255, 150, 70, 0.35)',
+  sunGlow: 'rgba(255, 150, 70, 0.48)',
   ridgeFar: '#4a2358',
   ridgeNear: '#33183f',
   groundA: '#8a5a33',

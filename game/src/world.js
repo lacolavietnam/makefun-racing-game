@@ -17,7 +17,7 @@ export const EVENT_LAP = 'lap';
 export const EVENT_BUMP = 'bump';
 export const EVENT_FINISH = 'finish';
 
-const MAX_PARTICLES = 240;
+const MAX_PARTICLES = 460;
 
 export class RaceWorld {
   constructor(seed = 7) {
@@ -92,9 +92,10 @@ export class RaceWorld {
       position,
       offset,
       age: 0,
-      life: kind === 'spark' ? 0.35 : 0.8,
+      life: kind === 'spark' ? 0.35 : kind === 'skid' ? 1.7 : kind === 'confetti' ? 1.5 : 0.9,
       size: kind === 'spark' ? 3 : 10 + this.nextRandom() * 14,
       drift: (this.nextRandom() - 0.5) * spread,
+      hue: Math.floor(this.nextRandom() * 360),
     });
   }
 
@@ -143,10 +144,24 @@ export class RaceWorld {
     for (const rival of this.grid.rivals) updateRival(this, dt, rival);
 
     if (this.playerEvents.offroad) this.spawnParticle('dust', player.position - ROAD.segmentLength * 0.4, player.offset * 1.05, 0.4);
-    if (this.playerEvents.drift) this.spawnParticle('smoke', player.position - ROAD.segmentLength * 0.3, player.offset, 0.2);
+    if (this.state === STATE_FINISHED && this.stateTime < 1.1) {
+      // The celebration follows the car home: fresh confetti around it while
+      // it coasts, not just a burst left behind at the line.
+      for (let i = 0; i < 3; i += 1) {
+        this.spawnParticle('confetti', player.position + (this.nextRandom() - 0.5) * ROAD.segmentLength * 2, player.offset + (this.nextRandom() - 0.5) * 1.6, 0.7);
+      }
+    }
+    if (this.playerEvents.drift) {
+      // A real slide leaves evidence: a pair of smoke puffs and a dark streak
+      // burned into the asphalt at each rear wheel.
+      this.spawnParticle('smoke', player.position - ROAD.segmentLength * 0.3, player.offset - 0.14, 0.2);
+      this.spawnParticle('smoke', player.position - ROAD.segmentLength * 0.3, player.offset + 0.14, 0.2);
+      this.spawnParticle('skid', player.position - ROAD.segmentLength * 0.35, player.offset - 0.14, 0.02);
+      this.spawnParticle('skid', player.position - ROAD.segmentLength * 0.35, player.offset + 0.14, 0.02);
+    }
     if (this.playerEvents.bump) {
       this.events.push(EVENT_BUMP);
-      for (let i = 0; i < 5; i += 1) this.spawnParticle('spark', player.position + ROAD.segmentLength * 0.4, player.offset, 1.4);
+      for (let i = 0; i < 8; i += 1) this.spawnParticle('spark', player.position + ROAD.segmentLength * 0.4, player.offset, 1.4);
     }
     this.updateParticles(dt);
 
@@ -160,6 +175,10 @@ export class RaceWorld {
           this.state = STATE_FINISHED;
           this.stateTime = 0;
           this.events.push(EVENT_FINISH);
+          // Confetti over the line: the finish should look like one.
+          for (let i = 0; i < 46; i += 1) {
+            this.spawnParticle('confetti', car.position + (this.nextRandom() - 0.3) * ROAD.segmentLength * 2.4, car.offset + (this.nextRandom() - 0.5) * 1.5, 0.7);
+          }
         }
       }
     }
