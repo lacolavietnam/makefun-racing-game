@@ -86,6 +86,33 @@ function drawRidge(ctx, width, horizonY, offset, tall, color, base) {
   ctx.fill();
 }
 
+/**
+ * Dust devils turning in the far desert: stacked, swaying ellipses of tan
+ * haze, narrow at the ground and wide at the top. They are drawn over the
+ * painted road's far bands, so they stand on the canyon floor at the horizon
+ * and give a still frame moving air.
+ */
+function drawDustDevils(ctx, width, horizonY, sway, time) {
+  const devils = [
+    { fx: 0.15, h: 128, phase: 0 },
+    { fx: 0.87, h: 92, phase: 2.4 },
+  ];
+  for (const devil of devils) {
+    const baseX = width * devil.fx + sway * 44;
+    const baseY = horizonY + 5;
+    for (let level = 0; level < 8; level += 1) {
+      const t = level / 7;
+      const w = 5 + t * 30;
+      const cx = baseX + Math.sin(time * 2.1 + devil.phase + level * 0.85) * (3 + t * 13);
+      const cy = baseY - t * devil.h;
+      ctx.fillStyle = `rgba(228, 182, 122, ${0.13 - t * 0.045})`;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, w, 5.5 - t * 1.6, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+}
+
 /** The ground band, asphalt, rumble strips, lane dashes and the start line of one segment. */
 function drawSegmentRoad(ctx, width, segment, fog) {
   const p1 = segment.p1.screen;
@@ -228,20 +255,67 @@ function billboardSprite(variant) {
   });
 }
 
+/**
+ * A grandstand, not a slab: a roofed stand with a fascia banner, a string of
+ * pennants under the roof and four stepped tiers of spectators, so it reads
+ * as a crowd at a race from any distance the camera stamps it at.
+ */
 function crowdsSprite(variant) {
-  return makeCanvas(460, 170, (g) => {
-    g.fillStyle = variant ? '#6b4a8f' : '#8f3f5a';
-    g.fillRect(0, 60, 460, 110);
-    g.fillStyle = '#2b2135';
-    g.fillRect(0, 40, 460, 22);
-    const dots = ['#ffd98a', '#e8e3d8', '#7ec8e3', '#f28bb4', '#a8e063', '#f5c542'];
+  return makeCanvas(460, 200, (g) => {
+    const fascia = variant ? 'EMBER CANYON' : 'DUSTLINE GP';
+    const roof = variant ? '#5a3f8f' : '#8f3f5a';
+    // Tier block: four stepped rows, each a touch lighter than the last, on a
+    // dark base wall.
+    const tiers = ['#4c3566', '#5d427c', '#6f4f92', '#8262a8'];
+    for (let row = 0; row < 4; row += 1) {
+      g.fillStyle = tiers[row];
+      g.fillRect(14 - row * 3, 78 + row * 26, 432 + row * 6, 26);
+    }
+    g.fillStyle = '#241a33';
+    g.fillRect(0, 182, 460, 18);
+    // The crowd itself: heads in two sizes, colours dealt unevenly so no row
+    // reads as a pattern, a few fans standing taller than their neighbours.
+    const dots = ['#ffd98a', '#e8e3d8', '#7ec8e3', '#f28bb4', '#a8e063', '#f5c542', '#f2f0eb'];
     for (let row = 0; row < 4; row += 1) {
       for (let col = 0; col < 30; col += 1) {
-        g.fillStyle = dots[(row * 7 + col * 3 + variant) % dots.length];
+        const tall = (row * 11 + col * 7 + variant * 3) % 9 === 0;
+        g.fillStyle = dots[(row * 5 + col * 3 + variant * 2) % dots.length];
         g.beginPath();
-        g.arc(12 + col * 15, 82 + row * 22, 4.6, 0, Math.PI * 2);
+        g.arc(16 + col * 14.6 + (row % 2) * 5, 96 + row * 26 - (tall ? 5 : 0), tall ? 6.4 : 5.2, 0, Math.PI * 2);
         g.fill();
       }
+    }
+    // Roof posts and the roof itself, gold-trimmed.
+    g.fillStyle = '#2b2135';
+    g.fillRect(8, 34, 10, 48);
+    g.fillRect(442, 34, 10, 48);
+    g.fillStyle = roof;
+    g.fillRect(0, 10, 460, 30);
+    g.fillStyle = 'rgba(245, 197, 66, 0.9)';
+    g.fillRect(0, 38, 460, 3);
+    g.fillStyle = '#ffd98a';
+    g.font = '900 21px system-ui, sans-serif';
+    g.textAlign = 'center';
+    g.fillText(fascia, 230, 32);
+    // A pennant string sagging under the roof: small bright triangles.
+    const flags = ['#e23b3b', '#f5c542', '#7ec850', '#7ec8e3', '#f28bb4'];
+    g.strokeStyle = 'rgba(20, 14, 26, 0.7)';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(6, 44);
+    g.quadraticCurveTo(230, 66, 454, 44);
+    g.stroke();
+    for (let i = 0; i < 13; i += 1) {
+      const t = (i + 0.5) / 13;
+      const x = 6 + t * 448;
+      const y = 44 + Math.sin(t * Math.PI) * 11;
+      g.fillStyle = flags[(i + variant) % flags.length];
+      g.beginPath();
+      g.moveTo(x - 8, y);
+      g.lineTo(x + 8, y);
+      g.lineTo(x, y + 15);
+      g.closePath();
+      g.fill();
     }
   });
 }
@@ -293,6 +367,15 @@ const SPRITE_WORLD_WIDTH = {
   [SPRITE_CHEVRON]: 2600,
 };
 
+/**
+ * Screen rectangles the dashboard will paint over this frame, set by render()
+ * before the road is stamped. A flat sign whose face would land behind one is
+ * not drawn at all: a billboard with its left half swallowed by the running-
+ * order tower reads as a glitch, where no billboard reads as a gap in the
+ * fence line.
+ */
+let hudZones = [];
+
 /** Stamp one roadside sprite, standing on the segment's near edge. */
 function drawSprite(ctx, segment, sprite, clipY) {
   const p = segment.p1.screen;
@@ -308,10 +391,14 @@ function drawSprite(ctx, segment, sprite, clipY) {
   // glitch, where half a rock still reads as a rock.
   const tooClose = sprite.kind === SPRITE_BILLBOARD || sprite.kind === SPRITE_CROWDS ? VIEW.width * 0.5 : VIEW.width * 0.55;
   if (destW > tooClose) return;
-  // A flat sign mostly off-frame reads as a glitch, not a landmark: drop
-  // billboards and crowd banks once a third of them has left the screen.
   if (sprite.kind === SPRITE_BILLBOARD || sprite.kind === SPRITE_CROWDS) {
-    if (-destX > destW * 0.3 || destX + destW - VIEW.width > destW * 0.3) return;
+    // A flat sign leaving the frame reads as a glitch, not a landmark: drop
+    // billboards and crowd banks once an eighth of them has left the screen.
+    if (-destX > destW * 0.12 || destX + destW - VIEW.width > destW * 0.12) return;
+    // And never half-hide one behind the dashboard.
+    for (const zone of hudZones) {
+      if (destX < zone.x + zone.w && destX + destW > zone.x && destY < zone.y + zone.h && destY + destH > zone.y) return;
+    }
   }
   ctx.save();
   ctx.beginPath();
@@ -378,9 +465,47 @@ function carSprite(roster) {
     g.beginPath();
     g.roundRect(72, 30, 116, 52, 14);
     g.fill();
-    // Stripe and lights
+    // The livery pattern: each car's own paint, bold enough to name the car
+    // across the track. Patterns sit on the bodywork (clipped to its
+    // silhouette); the lights and the number roundel are painted over them.
+    g.save();
+    g.beginPath();
+    g.roundRect(22, 44, 216, 96, 20);
+    g.clip();
     g.fillStyle = roster.trim;
-    g.fillRect(118, 44, 24, 96);
+    if (roster.livery === 'twin') {
+      g.fillRect(84, 44, 16, 96);
+      g.fillRect(160, 44, 16, 96);
+    } else if (roster.livery === 'check') {
+      for (let cx = 0; cx < 12; cx += 1) {
+        for (let cy = 0; cy < 2; cy += 1) {
+          g.fillStyle = (cx + cy) % 2 ? '#15151a' : '#f2f0eb';
+          g.fillRect(28 + cx * 17, 102 + cy * 10, 17, 10);
+        }
+      }
+      g.fillStyle = roster.trim;
+    } else if (roster.livery === 'slash') {
+      g.save();
+      g.beginPath();
+      g.roundRect(22, 44, 216, 96, 20);
+      g.clip();
+      g.translate(130, 112);
+      g.rotate(-0.48);
+      g.fillRect(-125, -12, 250, 24);
+      g.restore();
+    } else if (roster.livery === 'pods') {
+      g.fillRect(22, 56, 19, 76);
+      g.fillRect(219, 56, 19, 76);
+      g.fillRect(72, 34, 116, 11);
+    } else if (roster.livery === 'hoops') {
+      g.fillRect(27, 90, 206, 9);
+      g.fillRect(27, 131, 206, 9);
+    } else {
+      // 'stripe': the player's single centre band.
+      g.fillRect(118, 44, 24, 96);
+    }
+    g.restore();
+    // Lights
     g.fillStyle = '#ffdf6b';
     g.fillRect(34, 118, 34, 12);
     g.fillRect(192, 118, 34, 12);
@@ -390,15 +515,58 @@ function carSprite(roster) {
     // Number roundel
     g.fillStyle = '#f2f0eb';
     g.beginPath();
-    g.arc(130, 84, 17, 0, Math.PI * 2);
+    g.arc(130, 84, 19, 0, Math.PI * 2);
     g.fill();
     g.fillStyle = '#1d2436';
-    g.font = '900 22px system-ui, sans-serif';
+    g.font = '900 24px system-ui, sans-serif';
     g.textAlign = 'center';
-    g.fillText(roster.name.slice(0, 1), 130, 92);
+    g.fillText(roster.name.slice(0, 1), 130, 93);
   });
   spriteCache.set(key, canvas);
   return canvas;
+}
+
+/**
+ * Name tags gathered while the field is stamped, drawn once afterwards by
+ * drawNameTags: on a packed grid the tags all want the same strip of sky, so
+ * they are stacked clear of each other instead of overprinting.
+ */
+let pendingTags = [];
+
+function queueNameTag(car, cx, top, fontPx) {
+  pendingTags.push({ label: car.roster.name, color: car.roster.body, cx, top, fontPx });
+}
+
+/**
+ * Draw every queued tag, each nudged up until it clears the ones above it
+ * and any obstacle rects (the countdown number owns its patch of sky).
+ */
+function drawNameTags(ctx, obstacles = []) {
+  const placed = [...obstacles];
+  const ordered = [...pendingTags].sort((a, b) => a.top - b.top || a.cx - b.cx);
+  for (const tag of ordered) {
+    ctx.font = `800 ${tag.fontPx}px system-ui, sans-serif`;
+    const w = ctx.measureText(tag.label).width + tag.fontPx * 0.9;
+    const h = tag.fontPx * 1.35;
+    let top = tag.top;
+    for (let tries = 0; tries < 10; tries += 1) {
+      const clash = placed.find((r) => tag.cx - w / 2 - 5 < r.x + r.w && tag.cx + w / 2 + 5 > r.x && top - 4 < r.y + r.h && top + h + 4 > r.y);
+      if (!clash) break;
+      top = clash.y - h - 5;
+    }
+    top = Math.max(52, top);
+    placed.push({ x: tag.cx - w / 2, y: top, w, h });
+    ctx.fillStyle = 'rgba(13, 12, 24, 0.82)';
+    ctx.beginPath();
+    ctx.roundRect(tag.cx - w / 2, top, w, h, 5);
+    ctx.fill();
+    ctx.fillStyle = tag.color;
+    ctx.fillRect(tag.cx - w / 2, top, 4, h);
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.fillText(tag.label, tag.cx, top + tag.fontPx);
+  }
+  pendingTags = [];
 }
 
 /** Draw a rival car standing on its segment. */
@@ -419,25 +587,12 @@ function drawRivalCar(ctx, segment, car, clipY) {
   ctx.ellipse(destX + destW / 2, p.y - 2, destW * 0.46, destH * 0.1, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.drawImage(image, destX, destY, destW, destH);
+  ctx.restore();
   // A name tag over any rival big enough to matter: who you are chasing.
   if (destW > 110) {
     const fontPx = Math.min(26, Math.max(13, destW * 0.11));
-    ctx.font = `800 ${fontPx}px system-ui, sans-serif`;
-    const label = car.roster.name;
-    const tagW = ctx.measureText(label).width + fontPx * 0.9;
-    const tagX = destX + destW / 2 - tagW / 2;
-    const tagY = destY - fontPx * 0.55;
-    ctx.fillStyle = 'rgba(13, 12, 24, 0.78)';
-    ctx.beginPath();
-    ctx.roundRect(tagX, tagY - fontPx, tagW, fontPx * 1.35, 5);
-    ctx.fill();
-    ctx.fillStyle = car.roster.body;
-    ctx.fillRect(tagX, tagY - fontPx, 4, fontPx * 1.35);
-    ctx.fillStyle = '#ffffff';
-    ctx.textAlign = 'center';
-    ctx.fillText(label, destX + destW / 2, tagY);
+    queueNameTag(car, destX + destW / 2, destY - fontPx * 1.55, fontPx);
   }
-  ctx.restore();
 }
 
 /** The player's car, big at the bottom of the frame, leaning with the steering. */
@@ -466,25 +621,45 @@ function drawPlayerCar(ctx, world, view) {
       const wx = x + w / 2 + side * w;
       const wy = y + h - 6;
       // Two dark streaks trailing down-screen from each rear wheel.
-      ctx.strokeStyle = 'rgba(20, 16, 14, 0.45)';
-      ctx.lineWidth = 8;
-      for (const lane of [-7, 7]) {
+      ctx.strokeStyle = 'rgba(20, 16, 14, 0.55)';
+      ctx.lineWidth = 10;
+      for (const lane of [-8, 8]) {
         ctx.beginPath();
         ctx.moveTo(wx + lane, wy);
-        ctx.lineTo(wx + lane - view.steer * 30, wy + 52);
+        ctx.lineTo(wx + lane - view.steer * 34, wy + 64);
         ctx.stroke();
       }
-      // A soft, irregular cloud: many overlapping puffs of falling alpha,
-      // trailing outward and down-screen, never two the same size twice.
-      for (let i = 0; i < 6; i += 1) {
-        const t = world.stateTime * 2.3 + i * 1.93 + (side > 0 ? 0.8 : 0);
-        const r = 14 + i * 6.5 + Math.sin(t * 3.1) * 4;
-        ctx.fillStyle = `rgba(210, 210, 217, ${0.23 - i * 0.026})`;
-        ctx.beginPath();
-        ctx.arc(wx - side * i * 9 + Math.sin(t * 2.1) * 7, wy + 2 - i * 8 + Math.cos(t * 1.7) * 4, r, 0, Math.PI * 2);
-        ctx.fill();
+      // The plume itself: a dozen puffs per wheel, born small at the tyre
+      // and billowing up-screen behind the car as they age — the wake a
+      // slide leaves hanging over the road — dust first (tan, low), then
+      // smoke (pale, high), so the cloud has a body and a top. The puffs are
+      // squashed, tilted ellipses, never circles: a round puff reads as a
+      // bubble, and stacked at full strength they would read as lamps.
+      for (let layer = 0; layer < 2; layer += 1) {
+        for (let i = 0; i < 12; i += 1) {
+          const t = i / 11;
+          const wob = world.stateTime * 2.3 + i * 1.93 + (side > 0 ? 0.8 : 0) + layer * 2.7;
+          const px = wx + side * (5 + t * 86) + Math.sin(wob * 2.1) * (5 + t * 9) - view.steer * t * 30;
+          const py = wy - 2 - t * 56 + t * t * 20 + Math.cos(wob * 1.7) * (3 + t * 5);
+          const r = 10 + t * 50 + Math.sin(wob * 3.1) * 4;
+          ctx.fillStyle = layer === 0
+            ? `rgba(198, 158, 108, ${0.28 - t * 0.17})`
+            : `rgba(212, 212, 218, ${0.36 - t * 0.24})`;
+          ctx.save();
+          ctx.translate(px, py + (layer === 0 ? 4 : -3));
+          ctx.rotate(Math.sin(wob * 1.3) * 0.5);
+          ctx.beginPath();
+          ctx.ellipse(0, 0, r * 1.45, r * 0.6, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
       }
     }
+    // A low haze binding both plumes to the road behind the car.
+    ctx.fillStyle = 'rgba(205, 200, 205, 0.13)';
+    ctx.beginPath();
+    ctx.ellipse(x + w / 2 - view.steer * 18, y + h + 10, w * 0.36, 17, 0, 0, Math.PI * 2);
+    ctx.fill();
   }
   // Exhaust flame at full throttle.
   if (view.throttle && speedPercent < 0.98 && world.state === STATE_RACING) {
@@ -532,9 +707,9 @@ function drawParticles(ctx, world, baseIndex) {
       ctx.restore();
       continue;
     }
-    ctx.fillStyle = p.kind === 'spark' ? `rgba(255, 190, 80, ${fade})` : p.kind === 'smoke' ? `rgba(205, 205, 212, ${fade * 0.62})` : `rgba(214, 164, 110, ${fade * 0.6})`;
+    ctx.fillStyle = p.kind === 'spark' ? `rgba(255, 190, 80, ${fade})` : p.kind === 'smoke' ? `rgba(208, 208, 215, ${fade * 0.74})` : `rgba(214, 164, 110, ${fade * 0.6})`;
     ctx.beginPath();
-    ctx.arc(x, y, Math.max(1, size * (p.kind === 'spark' ? 0.13 : 0.24)), 0, Math.PI * 2);
+    ctx.arc(x, y, Math.max(1, size * (p.kind === 'spark' ? 0.13 : p.kind === 'smoke' ? 0.34 : 0.24)), 0, Math.PI * 2);
     ctx.fill();
   }
 }
@@ -569,13 +744,13 @@ function panel(ctx, x, y, w, h) {
 function drawOrderTower(ctx, world) {
   const rows = world.results();
   const x = 18;
-  const y = 148;
+  const y = 154;
   const w = 218;
   const rowH = 30;
-  panel(ctx, x, y, w, rows.length * rowH + 16);
+  panel(ctx, x, y, w, rows.length * rowH + 26);
   ctx.font = '800 19px system-ui, sans-serif';
   rows.forEach((car, i) => {
-    const ry = y + 14 + i * rowH;
+    const ry = y + 22 + i * rowH;
     if (car.isPlayer) {
       ctx.fillStyle = 'rgba(18, 181, 165, 0.3)';
       ctx.beginPath();
@@ -643,8 +818,13 @@ function drawDashboard(ctx, world) {
   ctx.stroke();
   ctx.fillStyle = '#e8e3d8';
   ctx.fillRect(ribbonX + ribbonW - 4, ribbonY - 9, 8, 18);
-  for (const car of world.grid.all) {
-    const x = ribbonX + lapProgress(world.circuit, car.position) * ribbonW;
+  const onGrid = world.state === STATE_TITLE || world.state === STATE_COUNTDOWN;
+  world.grid.all.forEach((car, i) => {
+    // On the grid every car stands behind the line, so their lap progress
+    // wraps to the ribbon's far end and piles onto the finish marker: fan
+    // them out at the start instead, in grid order.
+    const progress = onGrid ? 0 : lapProgress(world.circuit, car.position);
+    const x = ribbonX + progress * ribbonW + (onGrid ? 8 + i * 15 : 0);
     ctx.fillStyle = car.roster.body;
     ctx.beginPath();
     ctx.arc(x, ribbonY, car.isPlayer ? 8 : 6, 0, Math.PI * 2);
@@ -654,7 +834,7 @@ function drawDashboard(ctx, world) {
       ctx.lineWidth = 2.5;
       ctx.stroke();
     }
-  }
+  });
 
   // Speed, bottom right, off the road: one big number, the unit under it.
   panel(ctx, VIEW.width - 238, VIEW.height - 138, 220, 122);
@@ -679,19 +859,21 @@ function drawDashboard(ctx, world) {
   }
 }
 
-/** Streaks at the frame's edge once the speed is high: speed you can see. */
+/** Streaks at the frame's edge once the speed is up: speed you can see. */
 function drawSpeedStreaks(ctx, world) {
   const sp = world.speedPercent();
-  if (sp < 0.68 || world.state !== STATE_RACING) return;
-  ctx.strokeStyle = `rgba(255, 240, 210, ${(sp - 0.68) * 0.9})`;
+  if (sp < 0.5 || world.state !== STATE_RACING) return;
+  const strength = Math.min(1, (sp - 0.5) * 2.2);
+  ctx.strokeStyle = `rgba(255, 240, 210, ${0.16 + strength * 0.34})`;
   ctx.lineWidth = 3;
-  for (let i = 0; i < 9; i += 1) {
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 14; i += 1) {
     const side = i % 2 ? 1 : -1;
-    const y = ((world.stateTime * 700 + i * 173) % (VIEW.height * 0.7)) + VIEW.height * 0.18;
-    const x = VIEW.width / 2 + side * (VIEW.width * 0.36 + (i % 3) * 46);
+    const y = ((world.stateTime * 760 + i * 173) % (VIEW.height * 0.74)) + VIEW.height * 0.14;
+    const x = VIEW.width / 2 + side * (VIEW.width * 0.35 + (i % 3) * 52);
     ctx.beginPath();
     ctx.moveTo(x, y);
-    ctx.lineTo(x + side * 12, y + 44 + sp * 30);
+    ctx.lineTo(x + side * 14, y + 52 + sp * 46);
     ctx.stroke();
   }
 }
@@ -746,32 +928,106 @@ function drawGoFlash(ctx, world) {
   ctx.fillText('GO!', VIEW.width / 2, 300);
 }
 
+/**
+ * A small deterministic hash, so the celebration confetti hangs in the same
+ * places on every frame of the same moment (and in every screenshot).
+ */
+function confettiHash(n) {
+  let h = (n * 2654435761) >>> 0;
+  h ^= h >>> 13;
+  h = (h * 2246822519) >>> 0;
+  return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
+}
+
+/**
+ * Confetti over the whole frame, panel included: bright pieces tumbling in
+ * front of everything, plus a few gold sparkles. The world's own confetti
+ * particles celebrate around the car; this fall is the crowd's share.
+ */
+function drawConfettiOverlay(ctx, time) {
+  for (let i = 0; i < 90; i += 1) {
+    const rx = confettiHash(i * 3 + 1);
+    const ry = confettiHash(i * 3 + 2);
+    const fall = (ry * (VIEW.height + 90) + time * (46 + (i % 5) * 13)) % (VIEW.height + 90) - 45;
+    const sway = Math.sin(time * 2.2 + i * 1.7) * 9;
+    const size = 6 + (i % 4) * 2.4;
+    ctx.save();
+    ctx.translate(rx * VIEW.width + sway, fall);
+    ctx.rotate(time * (2 + (i % 3)) + i * 2.39);
+    ctx.fillStyle = `hsla(${(i * 47) % 360}, 92%, 64%, 0.95)`;
+    ctx.fillRect(-size / 2, -size / 4, size, size / 2);
+    ctx.restore();
+  }
+  for (let i = 0; i < 12; i += 1) {
+    const x = confettiHash(500 + i * 3) * VIEW.width;
+    const y = confettiHash(501 + i * 3) * VIEW.height * 0.7;
+    const tw = 0.55 + 0.45 * Math.sin(time * 5 + i * 1.31);
+    const r = (5 + (i % 3) * 2) * tw;
+    ctx.fillStyle = `rgba(255, 217, 138, ${0.5 + 0.4 * tw})`;
+    ctx.beginPath();
+    ctx.moveTo(x, y - r);
+    ctx.lineTo(x + r * 0.28, y - r * 0.28);
+    ctx.lineTo(x + r, y);
+    ctx.lineTo(x + r * 0.28, y + r * 0.28);
+    ctx.lineTo(x, y + r);
+    ctx.lineTo(x - r * 0.28, y + r * 0.28);
+    ctx.lineTo(x - r, y);
+    ctx.lineTo(x - r * 0.28, y - r * 0.28);
+    ctx.closePath();
+    ctx.fill();
+  }
+}
+
 function drawResults(ctx, world) {
-  ctx.fillStyle = 'rgba(16, 8, 24, 0.42)';
+  // A light shade, not a blackout: the canyon, the crowd and the car stay in
+  // the celebration instead of disappearing behind the panel.
+  ctx.fillStyle = 'rgba(16, 8, 24, 0.25)';
   ctx.fillRect(0, 0, VIEW.width, VIEW.height);
   const rows = world.results();
   const place = rows.indexOf(world.grid.player) + 1;
-  panel(ctx, VIEW.width / 2 - 300, 120, 600, 470);
-  // A chequered strip across the panel's crown: the flag you just took.
-  const cellW = 600 / 20;
-  for (let i = 0; i < 20; i += 1) {
+  // A warm glow behind the panel, then a brighter panel than the HUD's: this
+  // is the podium, it should feel lit.
+  const glow = ctx.createRadialGradient(VIEW.width / 2, 355, 60, VIEW.width / 2, 355, 430);
+  glow.addColorStop(0, 'rgba(255, 170, 90, 0.34)');
+  glow.addColorStop(1, 'rgba(255, 170, 90, 0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(VIEW.width / 2 - 440, 60, 880, 590);
+  ctx.fillStyle = 'rgba(26, 22, 50, 0.92)';
+  ctx.strokeStyle = 'rgba(255, 217, 138, 0.9)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.roundRect(VIEW.width / 2 - 300, 120, 600, 470, 10);
+  ctx.fill();
+  ctx.stroke();
+  // Chequered strips across the panel's crown and hem: the flag you just
+  // took, readable at half size.
+  const cellW = 600 / 16;
+  for (let i = 0; i < 16; i += 1) {
     ctx.fillStyle = i % 2 ? '#f2f0eb' : '#15151a';
-    ctx.fillRect(VIEW.width / 2 - 300 + i * cellW, 120, cellW, 13);
+    ctx.fillRect(VIEW.width / 2 - 300 + i * cellW, 120, cellW, 15);
     ctx.fillStyle = i % 2 ? '#15151a' : '#f2f0eb';
-    ctx.fillRect(VIEW.width / 2 - 300 + i * cellW, 133, cellW, 13);
+    ctx.fillRect(VIEW.width / 2 - 300 + i * cellW, 135, cellW, 15);
+    ctx.fillStyle = i % 2 ? '#15151a' : '#f2f0eb';
+    ctx.fillRect(VIEW.width / 2 - 300 + i * cellW, 560, cellW, 15);
+    ctx.fillStyle = i % 2 ? '#f2f0eb' : '#15151a';
+    ctx.fillRect(VIEW.width / 2 - 300 + i * cellW, 575, cellW, 15);
   }
   ctx.textAlign = 'center';
+  ctx.save();
+  ctx.shadowColor = 'rgba(245, 197, 66, 0.85)';
+  ctx.shadowBlur = 26;
   ctx.fillStyle = '#ffd98a';
-  ctx.font = '900 56px system-ui, sans-serif';
-  ctx.fillText(`FINISH — ${ordinal(place)}`, VIEW.width / 2, 196);
+  ctx.font = '900 58px system-ui, sans-serif';
+  ctx.fillText(`FINISH — ${ordinal(place)}`, VIEW.width / 2, 202);
+  ctx.restore();
   ctx.font = '600 20px system-ui, sans-serif';
   ctx.fillStyle = '#e8e3d8';
-  ctx.fillText(`${RACE.circuitName} · your time ${formatTime(world.raceTime)} · best lap ${formatTime(world.bestLap)}`, VIEW.width / 2, 224);
+  ctx.fillText(`${RACE.circuitName} · your time ${formatTime(world.raceTime)} · best lap ${formatTime(world.bestLap)}`, VIEW.width / 2, 230);
   ctx.font = '700 24px system-ui, sans-serif';
   rows.forEach((car, i) => {
-    const y = 276 + i * 42;
+    const y = 280 + i * 40;
     ctx.textAlign = 'left';
-    ctx.fillStyle = car.isPlayer ? '#12b5a5' : '#e8e3d8';
+    ctx.fillStyle = car.isPlayer ? '#2fe8d8' : '#e8e3d8';
     ctx.fillText(`${i + 1}.  ${car.roster.name}`, VIEW.width / 2 - 250, y);
     ctx.textAlign = 'right';
     const detail = car.finished ? formatTime(car.finishTime) : `on lap ${lapOf(car.position, world.circuit.length, RACE.laps)}`;
@@ -780,7 +1036,8 @@ function drawResults(ctx, world) {
   ctx.textAlign = 'center';
   ctx.fillStyle = '#ffd98a';
   ctx.font = '700 22px system-ui, sans-serif';
-  ctx.fillText('ENTER — race again', VIEW.width / 2, 566);
+  ctx.fillText('ENTER — race again', VIEW.width / 2, 540);
+  drawConfettiOverlay(ctx, world.stateTime);
 }
 
 // ---- The frame ----
@@ -845,6 +1102,17 @@ export function render(ctx, world, view) {
     painted.push(segment);
     maxY = segment.p1.screen.y;
   }
+  // Where the dashboard will sit this frame: flat signs keep out of it. The
+  // left zone grows downward once the running-order tower joins the lap
+  // panel; the speed readout guards the bottom right.
+  const towerDrawn = world.state === STATE_RACING || world.state === STATE_FINISHED;
+  hudZones = [
+    { x: 0, y: 6, w: 252, h: towerDrawn ? 362 : 140 },
+    { x: width - 262, y: 6, w: 262, h: 140 },
+    { x: width - 252, y: height - 152, w: 252, h: 152 },
+  ];
+  pendingTags = [];
+  drawDustDevils(ctx, width, horizonY, base.curve * 0.35 + player.offset * 0.15, world.stateTime);
   for (let n = painted.length - 1; n >= 0; n -= 1) {
     const segment = painted[n];
     for (const sprite of segment.sprites) {
@@ -854,6 +1122,15 @@ export function render(ctx, world, view) {
     const cars = carsBySegment.get(segment.index) ?? [];
     for (const car of cars) drawRivalCar(ctx, segment, car, segment.clip);
   }
+  // On the grid, the countdown lights and number own the centre sky: tags
+  // stack clear of both.
+  const tagObstacles = world.state === STATE_COUNTDOWN
+    ? [
+        { x: VIEW.width / 2 - 62, y: 232, w: 124, h: 106 },
+        { x: VIEW.width / 2 - 98, y: 118, w: 196, h: 62 },
+      ]
+    : [];
+  drawNameTags(ctx, tagObstacles);
 
   drawParticles(ctx, world, base.index);
   drawSpeedStreaks(ctx, world);

@@ -57,12 +57,16 @@ export const PALETTE = {
   dust: 'rgba(214, 164, 110, 0.5)',
 };
 
-/** The six liveries on the grid: the player's teal car and five rivals told apart by colour and trim. */
+/**
+ * The six liveries on the grid: the player's teal car and five rivals told
+ * apart by colour, trim and a paint pattern, so a car reads as itself at
+ * dossier size, across the track, without its name tag.
+ */
 export const CAR_ROSTER = [
-  { name: 'YOU', body: '#12b5a5', trim: '#0a7c74', cabin: '#123a4d', skill: 1.0 },
-  { name: 'VEX', body: '#e23b3b', trim: '#8f1f1f', cabin: '#2b2b33', skill: 0.985 },
-  { name: 'MIRA', body: '#f5c542', trim: '#a87e14', cabin: '#33302a', skill: 0.965 },
-  { name: 'ORO', body: '#f07f1e', trim: '#9c4f0c', cabin: '#2e2620', skill: 0.945 },
-  { name: 'SABLE', body: '#8f6fe8', trim: '#5a3fb0', cabin: '#241f38', skill: 0.925 },
-  { name: 'JUNIPER', body: '#7ec850', trim: '#4a7d2a', cabin: '#22301c', skill: 0.9 },
+  { name: 'YOU', body: '#12b5a5', trim: '#0a7c74', cabin: '#123a4d', skill: 1.0, livery: 'stripe' },
+  { name: 'VEX', body: '#e23b3b', trim: '#8f1f1f', cabin: '#2b2b33', skill: 0.985, livery: 'twin' },
+  { name: 'MIRA', body: '#f5c542', trim: '#a87e14', cabin: '#33302a', skill: 0.965, livery: 'check' },
+  { name: 'ORO', body: '#f07f1e', trim: '#9c4f0c', cabin: '#2e2620', skill: 0.945, livery: 'slash' },
+  { name: 'SABLE', body: '#8f6fe8', trim: '#5a3fb0', cabin: '#241f38', skill: 0.925, livery: 'pods' },
+  { name: 'JUNIPER', body: '#7ec850', trim: '#4a7d2a', cabin: '#22301c', skill: 0.9, livery: 'hoops' },
 ];
