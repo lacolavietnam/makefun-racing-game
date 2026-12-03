@@ -6,7 +6,7 @@
 
 **Dustline GP** — a complete pseudo-3D racing game for the make.fun "Make the best racing game" bounty. Three laps of the Ember Canyon Circuit at golden hour: a climbing right-hander past the grandstand, the cactus esses, a dropping hairpin and the long billboard back straight, against five rival cars — Vex, Mira, Oro, Sable and Juniper — each with its own pace, curve caution and lane habits. The canyon throws your car wide in the bends, so corners reward braking early; run off the asphalt and the dirt drags you down while the dust boils up behind you.
 
-How it plays: a countdown under the start gantry, a live dashboard (lap counter, race and best-lap times, position, a lap-progress ribbon with every car on it, and a big speed readout), drift smoke when you hang the tail out with the handbrake, scrape sparks when you trade paint, and a full results table at the chequered line. The engine note, skids and beeps are synthesised with WebAudio — no audio files.
+How it plays: a countdown under the start gantry, a live dashboard (big lap counter and position panels, race and best-lap times, a running-order tower with every car's gap, a lap-progress ribbon with every car on it, and a big speed readout), name tags over the rivals you are chasing, corner boards on the hard bends, drift smoke and skid marks when you hang the tail out with the handbrake, scrape sparks when you trade paint, confetti at the line, and a full results table under a chequered crown at the finish. The engine note, skids and beeps are synthesised with WebAudio — no audio files.
 
 ## Run it
 
@@ -19,7 +19,7 @@ No build step, no dependencies, no network: the game is plain static files under
 
 ## Screenshots
 
-The four screenshots in `screenshots/` are real renders of the game running in headless Chromium, staged deterministically from seed 7 (`shots.json`): lap one in traffic with the field bunched, the countdown on the grid under the gantry, a handbrake drift in the canyon bends, and the finish results over the sunset.
+The four screenshots in `screenshots/` are real renders of the game running in headless Chromium, staged deterministically from seed 7 (`shots.json`): lap one in traffic on the final bend, tucked behind the pack with the tail out; the countdown on the grid under the gantry; a handbrake drift in the canyon bends with two rivals ahead; and the finish results over the sunset.
 
 ## Layout
 
