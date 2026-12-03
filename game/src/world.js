@@ -93,7 +93,7 @@ export class RaceWorld {
       offset,
       age: 0,
       life: kind === 'spark' ? 0.35 : kind === 'skid' ? 1.7 : kind === 'confetti' ? 1.5 : 0.9,
-      size: kind === 'spark' ? 3 : kind === 'smoke' ? 16 + this.nextRandom() * 20 : 10 + this.nextRandom() * 14,
+      size: kind === 'spark' ? 3 : 10 + this.nextRandom() * 14,
       drift: (this.nextRandom() - 0.5) * spread,
       hue: Math.floor(this.nextRandom() * 360),
     });
