@@ -39,17 +39,17 @@ export const RACE = {
 
 /** Golden-hour palette: violet sky, ember horizon, dark asphalt. */
 export const PALETTE = {
-  skyTop: '#2b1b4d',
-  skyMid: '#7a2e63',
-  skyLow: '#e2603f',
+  skyTop: '#261545',
+  skyMid: '#7d2c5e',
+  skyLow: '#e86a41',
   sunCore: '#ffd98a',
-  sunGlow: 'rgba(255, 150, 70, 0.48)',
+  sunGlow: 'rgba(255, 150, 70, 0.55)',
   ridgeFar: '#4a2358',
   ridgeNear: '#33183f',
-  groundA: '#8a5a33',
-  groundB: '#7c4f2c',
-  roadA: '#3d3a42',
-  roadB: '#37343d',
+  groundA: '#8f5e35',
+  groundB: '#835631',
+  roadA: '#3a3740',
+  roadB: '#33303a',
   rumbleA: '#e8e3d8',
   rumbleB: '#c8352c',
   laneMarker: '#f5c542',
@@ -57,16 +57,12 @@ export const PALETTE = {
   dust: 'rgba(214, 164, 110, 0.5)',
 };
 
-/**
- * The six liveries on the grid: the player's teal car and five rivals told
- * apart by colour, trim and a paint pattern, so a car reads as itself at
- * dossier size, across the track, without its name tag.
- */
+/** The six liveries on the grid: the player's teal car and five rivals told apart by colour and trim. */
 export const CAR_ROSTER = [
-  { name: 'YOU', body: '#12b5a5', trim: '#0a7c74', cabin: '#123a4d', skill: 1.0, livery: 'stripe' },
-  { name: 'VEX', body: '#e23b3b', trim: '#8f1f1f', cabin: '#2b2b33', skill: 0.985, livery: 'twin' },
-  { name: 'MIRA', body: '#f5c542', trim: '#a87e14', cabin: '#33302a', skill: 0.965, livery: 'check' },
-  { name: 'ORO', body: '#f07f1e', trim: '#9c4f0c', cabin: '#2e2620', skill: 0.945, livery: 'slash' },
-  { name: 'SABLE', body: '#8f6fe8', trim: '#5a3fb0', cabin: '#241f38', skill: 0.925, livery: 'pods' },
-  { name: 'JUNIPER', body: '#7ec850', trim: '#4a7d2a', cabin: '#22301c', skill: 0.9, livery: 'hoops' },
+  { name: 'YOU', body: '#12b5a5', trim: '#0a7c74', cabin: '#123a4d', skill: 1.0 },
+  { name: 'VEX', body: '#e23b3b', trim: '#8f1f1f', cabin: '#2b2b33', skill: 0.985 },
+  { name: 'MIRA', body: '#f5c542', trim: '#a87e14', cabin: '#33302a', skill: 0.965 },
+  { name: 'ORO', body: '#f07f1e', trim: '#9c4f0c', cabin: '#2e2620', skill: 0.945 },
+  { name: 'SABLE', body: '#8f6fe8', trim: '#5a3fb0', cabin: '#241f38', skill: 0.925 },
+  { name: 'JUNIPER', body: '#7ec850', trim: '#4a7d2a', cabin: '#22301c', skill: 0.9 },
 ];

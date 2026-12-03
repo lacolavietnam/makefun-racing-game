@@ -111,6 +111,10 @@ function dressRoadside(segments, seed) {
   for (const n of [452, 453, 454]) {
     segments[n].sprites.push({ kind: SPRITE_CROWDS, offset: 2.7, variant: 0 });
   }
+  // Two more boards out in the country, far from the start and the final
+  // bend: one on the drop past the esses, one on the back straight.
+  segments[205].sprites.push({ kind: SPRITE_BILLBOARD, offset: -3.4, variant: 2 });
+  segments[340].sprites.push({ kind: SPRITE_BILLBOARD, offset: 3.4, variant: 1 });
   segments[0].startLine = true;
 }
 
